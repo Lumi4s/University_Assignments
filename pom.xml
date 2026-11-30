@@ -20,6 +20,7 @@
         <module>ProgrammingPatterns2</module>
         <module>ProgrammingPatterns3</module>
         <module>ControlWork1</module>
+        <module>AOP1</module>
     </modules>
 
     <properties>
