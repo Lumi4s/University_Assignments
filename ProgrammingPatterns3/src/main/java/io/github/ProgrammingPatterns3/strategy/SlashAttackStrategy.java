@@ -2,7 +2,7 @@ package io.github.ProgrammingPatterns3.strategy;
 
 import io.github.ProgrammingPatterns3.punic.Warrior;
 
-public class SlashAttackStrategy implements AttackStrategy{
+public class SlashAttackStrategy implements AttackStrategy {
 
     @Override
     public void attack(Warrior attacker, Warrior target) {

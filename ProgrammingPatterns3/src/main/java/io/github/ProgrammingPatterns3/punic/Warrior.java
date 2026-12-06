@@ -14,5 +14,6 @@ public interface Warrior {
     void setAttackStrategy(AttackStrategy strategy);
 
     String getName();
+
     int getDamage();
 }

@@ -2,7 +2,7 @@ package io.github.ProgrammingPatterns3.builder;
 
 import io.github.ProgrammingPatterns3.punic.Infantryman;
 import io.github.ProgrammingPatterns3.punic.Warrior;
-import io.github.ProgrammingPatterns3.strategy.SlashAttackStrategy;
+import io.github.ProgrammingPatterns3.strategy.DaggerAttackStrategy;
 
 public class InfantrymanBuilder implements WarriorBuilder {
     private String name;
@@ -44,14 +44,14 @@ public class InfantrymanBuilder implements WarriorBuilder {
     @Override
     public Warrior build() {
         Infantryman infantryman = new Infantryman(name, health, damage, speed, defense);
-        if (infantryman.doQualityCheck()) {
-            return infantryman;
-        } else {
-            System.out.println("Infantryman build is incomplete.");
+
+        if (!infantryman.doQualityCheck()) {
+            System.out.println("Archer build is incomplete.");
+            return null;
         }
 
-        infantryman.setAttackStrategy(new SlashAttackStrategy());
+        infantryman.setAttackStrategy(new DaggerAttackStrategy());
 
-        return null;
+        return infantryman;
     }
 }

@@ -44,15 +44,15 @@ public class ArcherBuilder implements WarriorBuilder {
     @Override
     public Warrior build() {
         Archer archer = new Archer(name, health, damage, speed, defense);
-        if (archer.doQualityCheck()) {
-            return archer;
-        } else {
+
+        if (!archer.doQualityCheck()) {
             System.out.println("Archer build is incomplete.");
+            return null;
         }
 
         archer.setAttackStrategy(new BowAttackStrategy());
 
-        return null;
+        return archer;
     }
 
 
