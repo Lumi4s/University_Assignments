@@ -2,22 +2,14 @@ package io.github.lab10.entities;
 
 import jakarta.persistence.*;
 
-/**
- * Сущность «Проба».
- *
- * АНТИПАТТЕРН #13: Anemic Domain Model (Анемичная модель предметной области) —
- * класс содержит только данные и тривиальные геттеры/сеттеры.
- *
- * АНТИПАТТЕРН #10: Circular Dependency (Циклическая зависимость) —
- * двусторонняя ссылка Sample <-> Brigade.
- */
+// anemic domain model - только поля и геттеры/сеттеры
+// circular dependency - двусторонняя ссылка Sample <-> Brigade
 @Entity
 @Table(name = "sample")
 @NamedQuery(name = "sample.getAll", query = "SELECT s FROM Sample s")
 public class Sample extends AbstractDomainEntity {
 
-    // АНТИПАТТЕРН #24: Inconsistent Naming (snake_case вместо camelCase в Java).
-    // АНТИПАТТЕРН #22: Public Mutable Field (нарушение инкапсуляции).
+    // poor naming (snake_case) и public mutable field
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "id_sample")
@@ -26,9 +18,7 @@ public class Sample extends AbstractDomainEntity {
     @Column(name = "substance")
     public String substance;
 
-    // АНТИПАТТЕРН #36: EAGER Fetching Abuse (Злоупотребление FetchType.EAGER).
-    // Почему плохо: даже когда нужна только сама проба, JPA всегда грузит бригаду.
-    // При этом в SuperManager ниже всё равно дополнительно провоцируется #33 (N+1) через em.find().
+    // eager fetching abuse - бригада всегда грузится сразу, даже если не нужна
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "id_brigade")
     public Brigade brigade;

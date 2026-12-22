@@ -4,34 +4,21 @@ import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Сущность «Бригада».
- *
- * АНТИПАТТЕРН #13: Anemic Domain Model (Анемичная модель предметной области).
- * Почему плохо: сущность — это просто «мешок с данными» (поля + геттеры/сеттеры) без доменного поведения,
- * вся логика вынесена в God Object (SuperManager).
- *
- * АНТИПАТТЕРН #10: Circular Dependency (Циклическая зависимость).
- * Почему плохо: Sample ссылается на Brigade, а Brigade ссылается обратно на List<Sample>.
- * Двусторонняя связь усложняет сериализацию, кэширование, equals/hashCode и может вызвать StackOverflowError.
- *
- * АНТИПАТТЕРН #36: EAGER Fetching Abuse (Злоупотребление FetchType.EAGER).
- * Почему плохо: при загрузке одной бригады Hibernate жадно тянет из БД ВСЕ связанные с ней пробы,
- * даже когда они не нужны. Это перегружает память и создаёт лишние SQL-запросы.
- */
+// anemic domain model - только данные и геттеры/сеттеры без логики
+// circular dependency - двусторонняя связь Sample <-> Brigade
 @Entity
 @Table(name = "brigade")
 @NamedQuery(name = "brigade.getAll", query = "SELECT b FROM Brigade b")
 public class Brigade extends AbstractDomainEntity {
 
-    // АНТИПАТТЕРН #24: Poor Naming / Inconsistent Naming (Плохое / непоследовательное именование).
-    // Почему плохо: в Java-полях используется snake_case (id_brigade) вперемешку с camelCase в остальных методах.
+    // poor naming - snake_case (id_brigade) вперемешку с camelCase
+    // public mutable field - нарушена инкапсуляция
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     @Column(name = "id_brigade")
-    public int id_brigade; // также #22: публичное изменяемое поле
+    public int id_brigade;
 
-    // АНТИПАТТЕРН #10 (Circular Dependency) + #36 (FetchType.EAGER на @OneToMany).
+    // eager fetching abuse - при загрузке бригады сразу тянутся все её пробы
     @OneToMany(mappedBy = "brigade", fetch = FetchType.EAGER)
     public List<Sample> samples = new ArrayList<>();
 
@@ -65,8 +52,6 @@ public class Brigade extends AbstractDomainEntity {
 
     @Override
     public String toString() {
-        // Осторожно: не включаем samples, чтобы не словить StackOverflowError при реальном запуске,
-        // но сама циклическая связь #10 присутствует в модели и вызывает проблемы при сериализации (JSON и т.п.).
         return "Brigade{name='" + name + "', id_brigade=" + id_brigade + "}";
     }
 }

@@ -3,14 +3,11 @@ package io.github.lab10.entities;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 
-/**
- * Ещё один уровень иерархии для #11 (Yo-Yo Problem).
- */
+// промежуточный класс для yo-yo problem
 @MappedSuperclass
 public abstract class AbstractNamedEntity extends AbstractIdEntity {
 
-    // АНТИПАТТЕРН #22: Public Mutable Fields / Broken Encapsulation (Публичное изменяемое поле).
-    // Почему плохо: любой код в программе может напрямую перезаписать поле name в обход валидации и сеттеров.
+    // public mutable field - поле можно менять в обход сеттера
     @Column(name = "name")
     public String name;
 

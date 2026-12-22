@@ -12,22 +12,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * АНТИПАТТЕРН #1: God Object (Божественный объект).
- * АНТИПАТТЕРН #2: Blob / Monolithic Class (Монолитный класс / Капля).
- * Почему плохо: этот единственный класс берёт на себя ВСЁ сразу — инициализацию БД, конфигурацию JPA,
- * управление EntityManager, CRUD для Sample и Brigade, кэширование, форматирование, отрисовку таблицы,
- * логирование и обработку ошибок. Любое изменение в любой части системы заставляет править этот файл.
- */
+// god object
 public class SuperManager {
 
-    // АНТИПАТТЕРН #8: Singleton Abuse / Global Mutable State (Злоупотребление синглтоном / Глобальное изменяемое состояние).
-    // Почему плохо: глобальный статический объект с изменяемыми полями создаёт скрытые зависимости,
-    // ломает многопоточность и делает модульное тестирование почти невозможным.
+    // singleton abuse / global mutable state - глобальный объект с изменяемыми полями
     public static SuperManager INSTANCE = new SuperManager();
 
-    // АНТИПАТТЕРН #22: Public Mutable Fields / Broken Encapsulation (Публичные изменяемые поля).
-    // Почему плохо: любой класс может в любой момент перетереть em, кэш или флаги состояния.
+    // public mutable fields - нарушена инкапсуляция, поля доступны напрямую откуда угодно
     public EntityManagerFactory emf;
     public EntityManager em;
     public List<Object[]> rawRows = new ArrayList<>();
@@ -37,66 +28,56 @@ public class SuperManager {
     public boolean loaded = false;
     public boolean built = false;
 
-    // АНТИПАТТЕРН #5: Lava Flow (Поток лавы) — старые неиспользуемые поля/флаги из прошлых версий.
-    // Почему плохо: код остался от прошлых попыток реализации, никто не уверен, нужен ли он ещё.
+    // lava flow - старые поля, которые никто не убирает на всякий случай
     @Deprecated
     public boolean legacyTempFlag = false;
     public Map<String, Object> oldGlobalCache = new HashMap<>();
 
-    // АНТИПАТТЕРН #25: Hardcoded Credentials & Configuration (Захардкоженные учётные данные).
-    // Почему плохо: пароль и строка подключения вшиты прямо в исходный код вместо env-переменных или конфига.
+    // hardcoded credentials - настройки и пароль от БД зашиты прямо в коде
     private static final String DB_URL = "jdbc:postgresql://localhost:5432/chemistry";
     private static final String DB_USER = "postgres";
     private static final String DB_PASS = "postgres";
 
-    // АНТИПАТТЕРН #9: Sequential Coupling / Temporal Coupling (Временна́я связанность).
-    // Почему плохо: методы step1_init() -> step2_load() -> step3_buildTable() -> step4_printTable()
-    // обязаны вызываться строго в этом порядке. Если перепутать порядок, программа выдаст пустой результат или упадёт.
+    // temporal coupling - step1 -> step2 -> step3 -> step4 работают только в этом порядке
     public void step1_init() {
-        // АНТИПАТТЕРН #14: Tight Coupling / Hardcoded Dependency (Жёсткая связанность).
-        // Почему плохо: SuperManager напрямую создаёт конкретный EntityManagerFactory вместо внедрения зависимостей (DI).
+        // tight coupling - менеджер сам создаёт EntityManagerFactory вместо DI
         Map<String, Object> props = new HashMap<>();
         props.put("jakarta.persistence.jdbc.url", DB_URL);
         props.put("jakarta.persistence.jdbc.user", DB_USER);
         props.put("jakarta.persistence.jdbc.password", DB_PASS);
 
-        // АНТИПАТТЕРН #16: Magic Strings (Магические строки) — "lab10_pu" зашито прямо в коде.
-        // АНТИПАТТЕРН #31: Resource Leak (Утечка ресурсов) — emf и em создаются здесь и НИКОГДА не закрываются (нет close()).
+        // magic string ("lab10_pu") и resource leak (emf и em нигде не закрываются)
+        // long-lived entity manager - один em живёт всю программу
         emf = Persistence.createEntityManagerFactory("lab10_pu", props);
         em = emf.createEntityManager();
         initialized = true;
     }
 
-    // АНТИПАТТЕРН #26: Boolean Blindness / Flag Arguments (Слепота булевых флагов).
-    // Почему плохо: вызов step2_load(true, false, true) совершенно нечитаем без перехода к определению метода.
+    // boolean blindness - флаги f1, f2, f3 нечитаемы при вызове
     public void step2_load(boolean f1, boolean f2, boolean f3) {
         if (!initialized) {
             return;
         }
         rawRows.clear();
 
-        // АНТИПАТТЕРН #3: Spaghetti Code (Спагетти-код) + #30: Catching Generic Exception.
+        // spaghetti code - всё вперемешку в одном методе
+        // catching generic exception - ловим общий Exception вместо конкретных ошибок JPA
         try {
-            // АНТИПАТТЕРН #4: Golden Hammer (Золотой молоток) — универсальный Object[] / HashMap для всего.
-            // АНТИПАТТЕРН #35: Selecting Raw Object[] (Нетипизированные выборки вместо DTO-проекций).
+            // golden hammer - дальше везде таскаем Object[] и HashMap вместо нормальных типов
             List<Sample> list = em.createQuery("SELECT s FROM Sample s", Sample.class).getResultList();
 
-            // АНТИПАТТЕРН #33: N+1 Queries Problem (Проблема N+1 запросов).
-            // Почему плохо: вместо одного JOIN FETCH запроса сначала загружается список из N проб,
-            // а потом в цикле для каждой пробы отдельно выполняется поиск её бригады в БД через em.find().
+            // n+1 queries - после общего SELECT делаем отдельный em.find в цикле для каждой пробы
             for (int i = 0; i < list.size(); i++) {
-                Sample x1 = list.get(i); // АНТИПАТТЕРН #24: Poor Naming (бессмысленное имя x1)
+                Sample x1 = list.get(i); // плохое именование (x1, x2)
                 Brigade x2 = null;
 
-                // АНТИПАТТЕРН #21: Deep Nesting / Arrow Anti-Pattern (Стрелочный антипаттерн / Глубокая вложенность).
-                // Почему плохо: вложенные условия образуют «стрелку», резко ухудшая читаемость.
+                // deep nesting / arrow anti-pattern - слишком глубокая вложенность if
                 if (f1) {
                     if (x1 != null) {
                         if (x1.getBrigade() != null) {
                             if (!f2) {
                                 int tmpId = x1.getBrigade().getId_brigade();
                                 if (tmpId > 0) {
-                                    // Дополнительный запрос к БД в цикле (усугубляет N+1)
                                     x2 = em.find(Brigade.class, tmpId);
                                 }
                             } else {
@@ -106,8 +87,7 @@ public class SuperManager {
                     }
                 }
 
-                // АНТИПАТТЕРН #18: Primitive Obsession (Одержимость примитивами) —
-                // вместо типизированного DTO (SampleRowDTO) упаковываем сущности в сырой Object[].
+                // primitive obsession - упаковываем сущности в Object[] вместо DTO
                 Object[] arr = new Object[2];
                 arr[0] = x1;
                 arr[1] = x2;
@@ -118,51 +98,44 @@ public class SuperManager {
                 }
             }
 
-            // АНТИПАТТЕРН #23: Dead Code (Мёртвый код) — недостижимая ветка.
+            // dead code - ветка никогда не выполнится
             if (false) {
                 System.out.println("Этот код никогда не выполнится");
             }
 
             loaded = true;
         } catch (Exception e) {
-            // АНТИПАТТЕРН #29: Swallowing Exceptions / Empty Catch (Проглатывание исключений).
-            // Почему плохо: ошибка бесследно скрывается, программа продолжает работать в некорректном состоянии.
+            // swallowing exceptions - ошибка просто теряется в lastError
             lastError = e.getMessage();
         }
     }
 
-    // АНТИПАТТЕРН #19: Long Method (Длинный метод) + #28: String Concatenation in Loop.
-    // Почему плохо: метод смешивает сборку шапки, бизнес-логику fallback-имени, форматирование и склейку строк.
+    // long method - метод смешивает сборку шапки, обработку null и форматирование таблицы
     public void step3_buildTable() {
-        // АНТИПАТТЕРН #16: Magic Numbers & Magic Strings (разделитель и ширины 3, 25, 20, 25 зашиты литералами).
+        // magic numbers & magic strings - ширины 3/25/20/25 и разделитель захардкожены
         String sep = "+-----+---------------------------+----------------------+---------------------------+";
 
-        // АНТИПАТТЕРН #28: String Concatenation in Loop (Конкатенация строк через '+' в цикле).
-        // Почему плохо: в Java строки неизменяемы, поэтому на каждой итерации создаётся новый объект String.
+        // string concatenation in loop - склейка строк через '+' вместо StringBuilder
         String out = "";
         out = out + sep + System.lineSeparator();
         out = out + String.format("| %-3s | %-25s | %-20s | %-25s |%n", "ID", "Название", "Вещество", "Бригада");
         out = out + sep + System.lineSeparator();
 
-        // АНТИПАТТЕРН #24: Shadowing (Затенение имён) — локальная переменная loaded перекрыла бы поле при желании;
-        // здесь используем кривые имена a, b, tmp.
+        // плохие имена переменных a, b, tmp
         for (int i = 0; i < rawRows.size(); i++) {
             Object[] row = rawRows.get(i);
             Sample a = (Sample) row[0];
             Brigade b = (Brigade) row[1];
 
-            // АНТИПАТТЕРН #32: Exceptions for Control Flow (Исключения для управления потоком выполнения).
-            // Почему плохо: вместо обычной проверки `if (b != null)` мы намеренно ловим NullPointerException.
+            // exceptions for control flow - ловим NPE вместо обычного if (b != null)
             String tmp;
             try {
-                // АНТИПАТТЕРН #27: Feature Envy (Зависть к чужим данным) —
-                // SuperManager сам лезет внутрь сущностей за полями вместо делегирования поведения самой сущности.
+                // feature envy - сами лезем за полями сущностей вместо метода внутри самой сущности
                 tmp = resolveBrigadeNameLevel1(b);
             } catch (NullPointerException npe) {
                 tmp = "Нет бригады";
             }
 
-            // Вызов метода с чрезмерно длинным списком параметров (#20)
             out = out + formatRowAndAppend(
                     a.getId_sample(),
                     a.getName(),
@@ -184,8 +157,7 @@ public class SuperManager {
         built = true;
     }
 
-    // АНТИПАТТЕРН #15: Gas Factory (Чрезмерная косвенность).
-    // Почему плохо: тривиальное получение имени бригады размазано по цепочке бесполезных методов-прокладок.
+    // gas factory - лишняя цепочка методов-прокладок ради одного b.getName()
     private String resolveBrigadeNameLevel1(Brigade b) {
         return resolveBrigadeNameLevel2(b);
     }
@@ -195,12 +167,11 @@ public class SuperManager {
     }
 
     private String resolveBrigadeNameLevel3(Brigade b) {
-        // Специально вызываем b.getName() без проверки на null, чтобы сработал #32 (Exceptions for Control Flow).
+        // без проверки на null специально для exceptions for control flow
         return b.getName();
     }
 
-    // АНТИПАТТЕРН #20: Long Parameter List (Длинный список параметров — 12 штук).
-    // Почему плохо: метод трудно читать, легко перепутать порядок аргументов и невозможно удобно поддерживать.
+    // long parameter list - 12 параметров, легко перепутать порядок
     public String formatRowAndAppend(
             int id,
             String name,
@@ -235,16 +206,8 @@ public class SuperManager {
         System.out.println(renderedOutput);
     }
 
-    // =========================================================================
-    // АНТИПАТТЕРН #17: Copy-Paste Programming (Программирование копированием и вставкой).
-    // АНТИПАТТЕРН #34: Long-lived EntityManager & Missing Rollback (Транзакция без отката).
-    // Почему плохо:
-    //  1) CRUD-методы для Sample и Brigade полностью скопированы один в один вместо общего Repository/DAO.
-    //  2) Один EntityManager живёт всё время работы приложения.
-    //  3) При ошибке между begin() и commit() нет try/catch и em.getTransaction().rollback(),
-    //     из-за чего транзакция зависает в сломанном состоянии.
-    // =========================================================================
-
+    // copy-paste programming - одинаковые CRUD для Sample и Brigade вместо общего сервиса
+    // missing rollback - между begin() и commit() нет try/catch с rollback()
     public Sample addSample(Sample sample) {
         em.getTransaction().begin();
         Sample fromDB = em.merge(sample);
@@ -272,8 +235,6 @@ public class SuperManager {
         TypedQuery<Sample> q = em.createNamedQuery("sample.getAll", Sample.class);
         return q.getResultList();
     }
-
-    // --- Полная копипаста вышеупомянутых методов, но для Brigade ---
 
     public Brigade addBrigade(Brigade brigade) {
         em.getTransaction().begin();
@@ -303,10 +264,10 @@ public class SuperManager {
         return q.getResultList();
     }
 
-    // АНТИПАТТЕРН #5: Lava Flow (Поток лавы) + #23: Dead Code.
+    // lava flow + dead code - старый неиспользуемый метод
     @Deprecated
     public void oldQueryMethod() {
-        // String sql = "SELECT * FROM sample"; // старый закомментированный JDBC-код
+        // String sql = "SELECT * FROM sample";
         int unused = 42;
         if (unused == 0) {
             System.out.println("never");

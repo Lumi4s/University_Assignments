@@ -2,9 +2,7 @@
 <persistence xmlns="https://jakarta.ee/xml/ns/persistence"
              version="3.2">
 
-    <!-- АНТИПАТТЕРН #25: Hardcoded Credentials & Configuration (Захардкоженные учётные данные).
-         Почему плохо: логин, пароль и URL БД вшиты прямо в XML-конфигурацию в репозитории
-         вместо переменных окружения или внешнего хранилища секретов. -->
+    <!-- hardcoded credentials — url, логин и пароль зашиты прямо в xml -->
     <persistence-unit name="lab10_pu" transaction-type="RESOURCE_LOCAL">
         <class>io.github.lab10.entities.Brigade</class>
         <class>io.github.lab10.entities.Sample</class>

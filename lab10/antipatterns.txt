@@ -1,0 +1,35 @@
+1. God Object — SuperManager.
+2. Spaghetti Code — SuperManager.step2_load(). Логика загрузки, проверок, кэширования и обработки ошибок свалена в один запутанный метод.
+3. Golden Hammer — SuperManager. Почти везде используются Object[] и HashMap вместо нормальных классов и типов.
+4. Lava Flow — BaseRootEntity.legacySchemaVersion, SuperManager.legacyTempFlag, SuperManager.oldQueryMethod(), UnusedFutureCacheAdapter. Старый код и поля, которые уже не используются, но их оставили «на всякий случай».
+5. Boat Anchor — IReservedExtensionPoint, UnusedFutureCacheAdapter. Интерфейс и класс-заглушка «на будущее», которые нигде в проекте не вызываются.
+6. Speculative Generality (Overengineering) — AbstractGenericUniversalEntityWrapperFactory<T, K, R>. Слишком сложная дженерик-фабрика с тремя параметрами для обычной лабы с двумя таблицами.
+7. Singleton Abuse / Global Mutable State — SuperManager.INSTANCE. Глобальный статический объект с изменяемыми полями, из-за чего код плохо тестируется и появляются скрытые зависимости.
+8. Temporal Coupling — Main и SuperManager (step1_init -> step2_load -> step3_buildTable -> step4_printTable). Методы нужно вызывать строго по порядку, иначе таблица будет пустой или всё упадёт.
+9. Circular Dependency — Sample <-> Brigade. Сущности ссылаются друг на друга в обе стороны, что мешает сериализации и может привести к StackOverflowError (например, в toString).
+10. Yo-Yo Problem — иерархия BaseRootEntity -> AbstractIdEntity -> AbstractNamedEntity -> AbstractDomainEntity -> Sample/Brigade. Слишком глубокое наследование ради пары полей, приходится прыгать по пяти файлам.
+11. Poltergeist — SamplePrinterHelperProxy. Бесполезный класс-прокладка, который только создаётся и сразу перенаправляет вызов в SuperManager.step4_printTable().
+12. Anemic Domain Model — Sample и Brigade. В сущностях только поля с геттерами и сеттерами, никакой логики внутри нет.
+13. Tight Coupling — SuperManager.step1_init(). Класс сам создаёт EntityManagerFactory напрямую через Persistence вместо передачи зависимости снаружи.
+14. Gas Factory — AbstractIdEntity.extractRawId(), SuperManager.resolveBrigadeNameLevel1/2/3(). Лишние прослойки и цепочка вызовов ради обычного получения поля.
+15. Magic Numbers & Magic Strings — SuperManager. Строка "lab10_pu", "Нет бригады", разделитель и ширины колонок (3, 25, 20, 25) зашиты прямо в коде без констант.
+16. Copy-Paste Programming — SuperManager. CRUD-методы для Sample и Brigade скопированы почти один в один вместо общего класса/сервиса.
+17. Primitive Obsession — SuperManager. Вместо отдельного DTO-класса строка таблицы хранится в сыром Object[].
+18. Long Method — SuperManager.step3_buildTable(). Метод одновременно собирает шапку, достаёт данные, обрабатывает null и форматирует строки.
+19. Long Parameter List — SuperManager.formatRowAndAppend(). У метода 12 параметров, легко перепутать порядок аргументов.
+20. Deep Nesting (Arrow Anti-Pattern) — SuperManager.step2_load(). Несколько вложенных if друг в друге, код тяжело читать.
+21. Public Mutable Fields — SuperManager, AbstractNamedEntity, Sample, Brigade. Поля сделаны public без защиты, их можно перезаписать откуда угодно.
+22. Dead Code — AbstractDomainEntity.unusedAuditSummary(), if (false) в step2_load(), oldQueryMethod(). Код, который никогда не выполняется.
+23. Poor / Inconsistent Naming — Sample, Brigade, SuperManager. В полях snake_case (id_sample, id_brigade) вперемешку с camelCase, плюс непонятные имена x1, x2, a, b, tmp, f1, f2, f3.
+24. Hardcoded Credentials — SuperManager и persistence.xml. URL, логин и пароль от БД зашиты прямо в исходниках и конфиге.
+25. Boolean Blindness — SuperManager.step2_load(true, false, true). По вызову невозможно понять, за что отвечают три булевых флага.
+26. Feature Envy — SuperManager.step3_buildTable(). Менеджер сам лезет за полями Sample и Brigade вместо того, чтобы делегировать работу самим сущностям.
+27. String Concatenation in Loop — SuperManager.step3_buildTable(). Строка таблицы склеивается через '+' в цикле вместо StringBuilder.
+28. Swallowing Exceptions — SuperManager.step2_load(). Исключение просто записывается в поле lastError и глушится, программа идёт дальше как ни в чём не бывало.
+29. Catching Generic Exception — SuperManager.step2_load(). Ловится общий Exception вместо конкретных исключений JPA.
+30. Resource Leak — SuperManager. EntityManagerFactory и EntityManager открываются в step1_init(), но нигде не закрываются (нет close()).
+31. Exceptions for Control Flow — SuperManager.step3_buildTable(). Вместо обычной проверки if (b != null) ловится NullPointerException.
+32. N+1 Queries — SuperManager.step2_load(). Сначала грузится список Sample, а потом в цикле для каждой пробы отдельно вызывается em.find(Brigade.class, tmpId).
+33. Long-lived EntityManager — SuperManager. Один EntityManager создаётся при старте и живёт всё время работы программы.
+34. Missing Rollback — CRUD-методы в SuperManager. Между begin() и commit() нет try/catch с rollback(), при ошибке транзакция останется в битом состоянии.
+35. EAGER Fetching Abuse — Sample и Brigade. На @ManyToOne и @OneToMany стоит FetchType.EAGER, из-за чего Hibernate всегда подтягивает связанные записи, даже когда они не нужны.

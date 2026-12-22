@@ -10,7 +10,7 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./src/main/java/io/github/JDBC/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./lab10/src/main/java/io/github/lab10/init.sql:/docker-entrypoint-initdb.d/init.sql
 
 volumes:
   postgres_data:
