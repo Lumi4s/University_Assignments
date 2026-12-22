@@ -21,6 +21,7 @@
         <module>ProgrammingPatterns3</module>
         <module>ControlWork1</module>
         <module>AOP</module>
+        <module>lab10</module>
     </modules>
 
     <properties>

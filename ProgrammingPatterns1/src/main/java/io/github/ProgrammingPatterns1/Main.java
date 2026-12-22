@@ -4,7 +4,7 @@ import io.github.ProgrammingPatterns1.builder.*;
 import io.github.ProgrammingPatterns1.punic.Warrior;
 
 public class Main {
-    static void main(String[] args) {
+    public static void main(String[] args) {
         WarriorBuilder archerBuilder = new ArcherBuilder();
         WarriorBuilder horsemanBuilder = new HorsemanBuilder();
         WarriorBuilder infantrymanBuilder = new InfantrymanBuilder();
